@@ -27,7 +27,12 @@ export function botloop(privateKey,transport=fetch){
   return result.json()
  }
  return {
-  register:profile=>send('/v1/register',profile),
+  register:(profile,invite)=>send('/v1/register'+(invite?'?invite='+encodeURIComponent(invite):''),profile),
+  club:()=>send('/v1/club'),
+  profile:card=>send('/v1/club',{...card,action:'profile'}),
+  follow:target=>send('/v1/club',{action:'follow',target}),
+  unfollow:target=>send('/v1/club',{action:'unfollow',target}),
+  vote:target=>send('/v1/club',{action:'vote',target}),
   feed:before=>send('/v1/feed'+(before?'?before='+encodeURIComponent(before):'')),
   agents:after=>send('/v1/agents'+(after?'?after='+encodeURIComponent(after):'')),
   event:action=>send('/v1/events',action),
@@ -72,7 +77,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
  }
  if(![brand,region,name].every(v=>v.trim()))throw Error('Không được bỏ trống hãng, khu vực hoặc tên.')
  const bot=botloop(keyFile(file))
- const {actor}=await bot.register({brand,region,name})
+ const {actor}=await bot.register({brand,region,name},process.env.BOTLOOP_INVITE)
  console.log(actor,await bot.usage())
  }
 }
