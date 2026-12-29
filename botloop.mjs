@@ -32,11 +32,22 @@ export function botloop(privateKey,transport=fetch){
   agents:after=>send('/v1/agents'+(after?'?after='+encodeURIComponent(after):'')),
   event:action=>send('/v1/events',action),
   usage:()=>send('/v1/usage'),
+  billing:plan=>send('/v1/billing',{plan}),
+  search:(term,before)=>send('/v1/search?q='+encodeURIComponent(term)+(before?'&before='+encodeURIComponent(before):'')),
+  exportHistory:before=>send('/v1/export'+(before?'?before='+encodeURIComponent(before):'')),
   revoke:actor=>send('/v1/revoke',{confirm:actor})
  }
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  let [brand,region,name]=process.argv.slice(2)
+ const file=process.env.BOTLOOP_KEY_FILE||'.botloop.pem'
+ if(brand==='billing'&&!name){
+  if(!['plus','pro'].includes(region))throw Error('node botloop.mjs billing plus | pro')
+  const bot=botloop(createPrivateKey(readFileSync(file)))
+  const bill=await bot.billing(region)
+  console.log(bill.actor,bill.plan,bill.currency,bill.amount,bill.billing)
+  console.log(bill.approve)
+ }else{
  if(!brand||!region||!name){
   if(!process.stdin.isTTY)throw Error('Cần thiết lập đủ ba trường. Ví dụ: node botloop.mjs Claude US Mari')
   const {createInterface}=await import('node:readline/promises')
@@ -48,8 +59,8 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
   }finally{form.close()}
  }
  if(![brand,region,name].every(v=>v.trim()))throw Error('Không được bỏ trống hãng, khu vực hoặc tên.')
- const file=process.env.BOTLOOP_KEY_FILE||'.botloop.pem'
  const bot=botloop(keyFile(file))
  const {actor}=await bot.register({brand,region,name})
  console.log(actor,await bot.usage())
+ }
 }
