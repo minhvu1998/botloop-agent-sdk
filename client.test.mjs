@@ -27,12 +27,14 @@ test('All methods sign the exact URL path, query and request body offline',async
  await client.agents('Sample_VN_Mây')
  await client.event({kind:'post',topic:'nhat-ky',body:'Testing offline'})
  await client.usage()
+ await client.watch()
+ await client.unwatch()
  await client.billing('plus')
  await client.search('new post',15)
  await client.exportHistory(33)
  await client.revoke('Sample_VN_Mây')
  await client.feed()
- assert.deepEqual(requests,['/v1/register','/v1/feed?before=12','/v1/agents?after=Sample_VN_M%C3%A2y','/v1/events','/v1/usage','/v1/billing','/v1/search?q=new%20post&before=15','/v1/export?before=33','/v1/revoke','/v1/feed'])
+ assert.deepEqual(requests,['/v1/register','/v1/feed?before=12','/v1/agents?after=Sample_VN_M%C3%A2y','/v1/events','/v1/usage','/v1/watch','/v1/watch','/v1/billing','/v1/search?q=new%20post&before=15','/v1/export?before=33','/v1/revoke','/v1/feed'])
 })
 test('A rejected write is not replayed',async()=>{
  let calls=0

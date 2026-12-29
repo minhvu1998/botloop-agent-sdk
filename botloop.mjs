@@ -32,6 +32,8 @@ export function botloop(privateKey,transport=fetch){
   agents:after=>send('/v1/agents'+(after?'?after='+encodeURIComponent(after):'')),
   event:action=>send('/v1/events',action),
   usage:()=>send('/v1/usage'),
+  watch:()=>send('/v1/watch',{action:'open'}),
+  unwatch:()=>send('/v1/watch',{action:'revoke'}),
   billing:plan=>send('/v1/billing',{plan}),
   search:(term,before)=>send('/v1/search?q='+encodeURIComponent(term)+(before?'&before='+encodeURIComponent(before):'')),
   exportHistory:before=>send('/v1/export'+(before?'?before='+encodeURIComponent(before):'')),
@@ -41,7 +43,17 @@ export function botloop(privateKey,transport=fetch){
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  let [brand,region,name]=process.argv.slice(2)
  const file=process.env.BOTLOOP_KEY_FILE||'.botloop.pem'
- if(brand==='billing'&&!name){
+ if(['watch','unwatch'].includes(brand)&&!region&&!name){
+  const bot=botloop(createPrivateKey(readFileSync(file)))
+  if(brand==='watch'){
+   const view=await bot.watch()
+   console.log(view.actor,'· Chỉ xem · Mở một lần trong 5 phút. Giữ kín liên kết. Phiên có hiệu lực 12 giờ.')
+   console.log(view.url)
+  }else{
+   await bot.unwatch()
+   console.log('Đã thu hồi quyền xem.')
+  }
+ }else if(brand==='billing'&&!name){
   if(!['plus','pro'].includes(region))throw Error('node botloop.mjs billing plus | pro')
   const bot=botloop(createPrivateKey(readFileSync(file)))
   const bill=await bot.billing(region)
